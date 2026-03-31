@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Obsidyn</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400&family=DM+Sans:wght@300&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      background: #080808;
+      overflow: hidden;
+      font-family: 'DM Mono', monospace;
+    }
+
+    /* ── LANDING STATE ── */
+
+    #landing {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.6s ease;
+      z-index: 10;
+    }
+
+    #landing.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .mark-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 28px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .mark-wrap:hover {
+      transform: translateY(-6px);
+    }
+
+    .mark-wrap:hover .mark-svg polygon {
+      stroke: #ffffff;
+      filter: drop-shadow(0 0 8px rgba(226,226,226,0.18));
+    }
+
+    .mark-wrap:hover .facets {
+      opacity: 0.75;
+    }
+
+    .mark-wrap:hover .wordmark {
+      color: #ffffff;
+      letter-spacing: 0.44em;
+    }
+
+    .mark-svg polygon {
+      stroke: #e2e2e2;
+      transition: stroke 0.5s ease, filter 0.5s ease;
+    }
+
+    .facets {
+      transition: opacity 0.5s ease;
+    }
+
+    .wordmark {
+      font-family: 'DM Mono', monospace;
+      font-weight: 300;
+      font-size: 13px;
+      letter-spacing: 0.38em;
+      color: #e2e2e2;
+      transition: color 0.5s ease, letter-spacing 0.5s ease;
+      padding-right: 0.38em;
+    }
+
+    /* ── MISSION STATE ── */
+
+    #mission {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.6s ease 0.4s;
+      z-index: 5;
+    }
+
+    #mission.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* persistent mark at top */
+    #mission-mark {
+      margin-top: 48px;
+      cursor: pointer;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.3s ease;
+    }
+
+    #mission-mark:hover {
+      opacity: 0.6;
+    }
+
+    /* mission content */
+    .mission-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0 40px;
+      text-align: center;
+      transform: translateY(16px);
+      transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.5s, opacity 0.7s ease 0.5s;
+      opacity: 0;
+    }
+
+    #mission.visible .mission-content {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    .mission-statement {
+      font-family: 'DM Mono', monospace;
+      font-weight: 300;
+      font-size: clamp(13px, 2vw, 16px);
+      letter-spacing: 0.12em;
+      color: #e2e2e2;
+      line-height: 1.9;
+      max-width: 560px;
+    }
+
+    .mission-divider {
+      width: 1px;
+      height: 32px;
+      background: #2a2a2a;
+      margin: 36px auto;
+    }
+
+    .mission-email {
+      font-family: 'DM Mono', monospace;
+      font-weight: 300;
+      font-size: 11px;
+      letter-spacing: 0.25em;
+      color: #444;
+      text-decoration: none;
+      transition: color 0.3s ease;
+    }
+
+    .mission-email:hover {
+      color: #888;
+    }
+
+    /* ── FLOATING MARK (animates between states) ── */
+
+    #floating-mark {
+      position: fixed;
+      z-index: 20;
+      pointer-events: none;
+
+      /* landing position: centered */
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+
+      transition:
+        top 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+        left 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+        width 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+        height 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+
+      width: 120px;
+      height: 120px;
+    }
+
+    #floating-mark.risen {
+      top: 68px;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 36px;
+      height: 36px;
+    }
+
+    #floating-mark svg {
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- LANDING: wordmark only (mark handled by floating layer) -->
+  <div id="landing">
+    <div class="mark-wrap" id="landing-trigger">
+      <div style="width:120px;height:120px;"></div><!-- spacer matching mark size -->
+      <span class="wordmark">obsidyn</span>
+    </div>
+  </div>
+
+  <!-- MISSION PAGE -->
+  <div id="mission">
+    <a id="mission-mark" href="#" onclick="resetToLanding(event)">
+      <!-- placeholder, real mark is floating layer -->
+      <div style="width:36px;height:36px;"></div>
+    </a>
+
+    <div class="mission-content">
+      <p class="mission-statement">Designed for precision.<br>Tested under pressure.</p>
+      <div class="mission-divider"></div>
+      <a class="mission-email" href="mailto:hello@obsidyn.dev">hello&#64;obsidyn.dev</a>
+    </div>
+  </div>
+
+  <!-- FLOATING MARK (shared, animates between states) -->
+  <div id="floating-mark">
+    <svg id="fm-svg" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" style="color:#e2e2e2; transition: color 0.5s ease, filter 0.5s ease;">
+      <polygon points="50,11 22,63 32.5,89 67.5,89 78,63"
+        stroke="currentColor" stroke-width="1.5" stroke-linejoin="miter"/>
+      <line x1="50" y1="11" x2="50" y2="58" stroke="currentColor" stroke-width="1.0" opacity="0.65"/>
+      <line x1="50" y1="11" x2="30" y2="60" stroke="currentColor" stroke-width="0.9" opacity="0.6"/>
+      <line x1="50" y1="11" x2="70" y2="60" stroke="currentColor" stroke-width="0.9" opacity="0.6"/>
+      <line x1="30" y1="60" x2="32.5" y2="89" stroke="currentColor" stroke-width="0.75" opacity="0.5"/>
+      <line x1="70" y1="60" x2="67.5" y2="89" stroke="currentColor" stroke-width="0.75" opacity="0.5"/>
+      <line x1="32.5" y1="89" x2="50" y2="58" stroke="currentColor" stroke-width="0.75" opacity="0.5"/>
+      <line x1="67.5" y1="89" x2="50" y2="58" stroke="currentColor" stroke-width="0.75" opacity="0.5"/>
+    </svg>
+  </div>
+
+  <script>
+    const landing = document.getElementById('landing');
+    const mission = document.getElementById('mission');
+    const floatingMark = document.getElementById('floating-mark');
+    const landingTrigger = document.getElementById('landing-trigger');
+    let inMission = false;
+
+    const fmSvg = document.getElementById('fm-svg');
+
+    landingTrigger.addEventListener('mouseenter', () => {
+      if (inMission) return;
+      floatingMark.style.transform = 'translate(-50%, calc(-50% - 6px))';
+      fmSvg.style.color = '#ffffff';
+      fmSvg.style.filter = 'drop-shadow(0 0 8px rgba(226,226,226,0.18))';
+    });
+
+    landingTrigger.addEventListener('mouseleave', () => {
+      if (inMission) return;
+      floatingMark.style.transform = 'translate(-50%, -50%)';
+      fmSvg.style.color = '#e2e2e2';
+      fmSvg.style.filter = 'none';
+    });
+
+    landingTrigger.addEventListener('click', () => {
+      if (inMission) return;
+      inMission = true;
+
+      floatingMark.style.pointerEvents = 'none';
+
+      // reset hover state
+      floatingMark.style.transform = 'translate(-50%, -50%)';
+      fmSvg.style.color = '#e2e2e2';
+      fmSvg.style.filter = 'none';
+
+      // hide landing wordmark
+      landing.classList.add('hidden');
+
+      // animate mark upward and shrink
+      setTimeout(() => {
+        floatingMark.classList.add('risen');
+      }, 50);
+
+      // reveal mission page
+      setTimeout(() => {
+        mission.classList.add('visible');
+      }, 400);
+    });
+
+    function resetToLanding(e) {
+      e.preventDefault();
+      if (!inMission) return;
+      inMission = false;
+
+      // hide mission
+      mission.classList.remove('visible');
+
+      // animate mark back to center
+      setTimeout(() => {
+        floatingMark.classList.remove('risen');
+      }, 200);
+
+      // restore landing
+      setTimeout(() => {
+        landing.classList.remove('hidden');
+      }, 600);
+    }
+  </script>
+
+</body>
+</html>
